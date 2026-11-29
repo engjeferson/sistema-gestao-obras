@@ -137,6 +137,7 @@ model User {
   planningTemplates     PlanningTemplate[]
   assignedWorks         UserWork[]
   preLancamentos        PreLancamento[]        @relation("PreLancamentoCreatedBy")
+  salaries              Salary[]               @relation("SalaryCreatedBy")
 
   @@index([role])
 }
@@ -441,6 +442,28 @@ model FinancialTransaction {
   @@index([parcelaGrupoId])
   @@index([stageId])
   @@index([taskId])
+}
+
+// Totalmente isolado de FinancialTransaction — nunca entra nos totais ou listagens do Financeiro
+// que outros papéis (Financeiro, Engenheiro) enxergam. Só ADMINISTRADOR acessa (ver assertRole em
+// src/server/actions/salarios.ts).
+model Salary {
+  id             String            @id @default(cuid())
+  funcionario    String
+  valor          Decimal           @db.Decimal(14, 2)
+  // Mês de referência — salvo sempre como o dia 1 do mês (ex: 2026-11-01).
+  competencia    DateTime          @db.Date
+  status         TransactionStatus @default(PENDENTE)
+  formaPagamento PaymentMethod?
+  dataPagamento  DateTime?         @db.Date
+  observacao     String?
+  createdById    String
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  createdBy User @relation("SalaryCreatedBy", fields: [createdById], references: [id])
+
+  @@index([competencia])
 }
 
 enum PreLancamentoOrigin {
