@@ -138,6 +138,7 @@ model User {
   assignedWorks         UserWork[]
   preLancamentos        PreLancamento[]        @relation("PreLancamentoCreatedBy")
   salaries              Salary[]               @relation("SalaryCreatedBy")
+  checklistItemsConcluidos ChecklistItem[]      @relation("ChecklistItemConcluidoPor")
 
   @@index([role])
 }
@@ -379,6 +380,7 @@ model Work {
   holidays              WorkHoliday[]
   userAssignments       UserWork[]
   preLancamentos        PreLancamento[]
+  checklistItems        ChecklistItem[]
 
   @@index([status])
 }
@@ -771,9 +773,34 @@ model PlanningStage {
   stockMovements        StockMovement[]
   rdoActivities         RdoActivity[]
   preLancamentos        PreLancamento[]
+  checklistItems        ChecklistItem[]
 
   @@index([workId])
   @@index([parentId])
+}
+
+// Itens de escopo a conferir por etapa — criados pelo Administrador/Engenheiro no sistema,
+// marcados como feitos pela equipe de campo no app de RDO. Mais simples que PlanningTask
+// (sem data/peso/percentual): só um nome e um estado feito/pendente.
+model ChecklistItem {
+  id             String    @id @default(cuid())
+  workId         String
+  stageId        String
+  nome           String
+  ordem          Int       @default(0)
+  concluido      Boolean   @default(false)
+  concluidoEm    DateTime?
+  concluidoPorId String?
+  observacao     String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  work         Work          @relation(fields: [workId], references: [id], onDelete: Cascade)
+  stage        PlanningStage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  concluidoPor User?         @relation("ChecklistItemConcluidoPor", fields: [concluidoPorId], references: [id])
+
+  @@index([workId])
+  @@index([stageId])
 }
 
 model PlanningTask {

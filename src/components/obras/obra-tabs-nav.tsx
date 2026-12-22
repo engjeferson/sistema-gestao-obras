@@ -9,6 +9,7 @@ const TABS = [
   { slug: "financeiro", label: "Financeiro" },
   { slug: "materiais", label: "Materiais/NFs" },
   { slug: "planejamento", label: "Planejamento" },
+  { slug: "checklist", label: "Checklist" },
   { slug: "calendario", label: "Calendário" },
   { slug: "orcamento", label: "Orçamento" },
   { slug: "apropriacao", label: "Apropriação" },

@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { getWork } from "@/server/actions/obras";
 import { getCurrentWorkAccess } from "@/server/actions/permissions";
 import { canAccessWork } from "@/lib/work-access";
+import { CampoObraTabsNav } from "@/components/campo/campo-obra-tabs-nav";
 
 export default async function CampoObraLayout({
   children,
@@ -29,6 +30,7 @@ export default async function CampoObraLayout({
           {work.codigo} · {work.nome}
         </span>
       </div>
+      <CampoObraTabsNav workId={id} />
       {children}
     </div>
   );
