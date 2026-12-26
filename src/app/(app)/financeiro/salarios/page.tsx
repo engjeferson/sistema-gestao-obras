@@ -2,11 +2,17 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { listSalaries, getSalariesSummary } from "@/server/actions/salarios";
+import { listEmployees } from "@/server/actions/funcionarios";
 import { Button } from "@/components/ui/button";
 import { SalariesTable } from "@/components/financeiro/salarios/salaries-table";
+import { SalaryFilters } from "@/components/financeiro/salarios/salary-filters";
 import { formatCurrencyBRL } from "@/lib/status-labels";
 
-export default async function SalariosPage() {
+export default async function SalariosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ funcionarioId?: string }>;
+}) {
   const session = await auth();
 
   if (session?.user.role !== "ADMINISTRADOR") {
@@ -23,7 +29,14 @@ export default async function SalariosPage() {
     );
   }
 
-  const [salaries, summary] = await Promise.all([listSalaries(), getSalariesSummary()]);
+  const params = await searchParams;
+  const filters = { funcionarioId: params.funcionarioId || undefined };
+
+  const [salaries, summary, employees] = await Promise.all([
+    listSalaries(filters),
+    getSalariesSummary(filters),
+    listEmployees(),
+  ]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -38,6 +51,8 @@ export default async function SalariosPage() {
           <Plus /> Novo salário
         </Button>
       </div>
+
+      <SalaryFilters employees={employees.map((e) => ({ id: e.id, nome: e.nome }))} />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-lg border p-4">

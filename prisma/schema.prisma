@@ -131,14 +131,14 @@ model User {
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
-  rdosResponsavel       Rdo[]                  @relation("RdoResponsavel")
-  financialTransactions FinancialTransaction[] @relation("FinancialCreatedBy")
-  stockMovements        StockMovement[]
-  planningTemplates     PlanningTemplate[]
-  assignedWorks         UserWork[]
-  preLancamentos        PreLancamento[]        @relation("PreLancamentoCreatedBy")
-  salaries              Salary[]               @relation("SalaryCreatedBy")
-  checklistItemsConcluidos ChecklistItem[]      @relation("ChecklistItemConcluidoPor")
+  rdosResponsavel          Rdo[]                  @relation("RdoResponsavel")
+  financialTransactions    FinancialTransaction[] @relation("FinancialCreatedBy")
+  stockMovements           StockMovement[]
+  planningTemplates        PlanningTemplate[]
+  assignedWorks            UserWork[]
+  preLancamentos           PreLancamento[]        @relation("PreLancamentoCreatedBy")
+  salaries                 Salary[]               @relation("SalaryCreatedBy")
+  checklistItemsConcluidos ChecklistItem[]        @relation("ChecklistItemConcluidoPor")
 
   @@index([role])
 }
@@ -446,12 +446,33 @@ model FinancialTransaction {
   @@index([taskId])
 }
 
+// Funcionários diretos (CLT) da empresa — exclusivo da aba Salários, separado do cadastro de
+// Profissionais (que alimenta os seletores de Responsável Técnico/Encarregado das obras).
+// Também só ADMINISTRADOR acessa (ver assertRole em src/server/actions/funcionarios.ts).
+model Employee {
+  id          String   @id @default(cuid())
+  nome        String
+  cargo       String?
+  documento   String?
+  telefone    String?
+  email       String?
+  observacoes String?
+  ativo       Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  salaries Salary[]
+}
+
 // Totalmente isolado de FinancialTransaction — nunca entra nos totais ou listagens do Financeiro
 // que outros papéis (Financeiro, Engenheiro) enxergam. Só ADMINISTRADOR acessa (ver assertRole em
 // src/server/actions/salarios.ts).
 model Salary {
   id             String            @id @default(cuid())
+  // Snapshot do nome no momento do lançamento (mesmo padrão de Contract.contratante) — continua
+  // mostrando o nome certo mesmo se o funcionário for renomeado ou removido do cadastro depois.
   funcionario    String
+  funcionarioId  String?
   valor          Decimal           @db.Decimal(14, 2)
   // Mês de referência — salvo sempre como o dia 1 do mês (ex: 2026-11-01).
   competencia    DateTime          @db.Date
@@ -463,9 +484,11 @@ model Salary {
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
 
-  createdBy User @relation("SalaryCreatedBy", fields: [createdById], references: [id])
+  employee  Employee? @relation(fields: [funcionarioId], references: [id])
+  createdBy User      @relation("SalaryCreatedBy", fields: [createdById], references: [id])
 
   @@index([competencia])
+  @@index([funcionarioId])
 }
 
 enum PreLancamentoOrigin {
@@ -484,18 +507,18 @@ enum PreLancamentoStatus {
 // FinancialTransaction de verdade (ao aprovar). Por isso a maioria dos campos aqui é opcional:
 // a IA pode não capturar tudo, e o rascunho precisa poder ser salvo mesmo incompleto.
 model PreLancamento {
-  id                     String               @id @default(cuid())
+  id                     String              @id @default(cuid())
   workId                 String?
   stageId                String?
   tipo                   TransactionType
   descricao              String
   categoriaId            String?
   favorecidoNome         String?
-  valor                  Decimal              @db.Decimal(14, 2)
-  dataVencimento         DateTime?            @db.Date
+  valor                  Decimal             @db.Decimal(14, 2)
+  dataVencimento         DateTime?           @db.Date
   observacao             String?
-  origem                 PreLancamentoOrigin  @default(MANUAL)
-  status                 PreLancamentoStatus  @default(PENDENTE)
+  origem                 PreLancamentoOrigin @default(MANUAL)
+  status                 PreLancamentoStatus @default(PENDENTE)
   motivoRecusa           String?
   // Texto colado (WhatsApp/nota) que originou a extração por IA — guardado pra conferência e
   // para re-extrair se o usuário editar e pedir pra tentar de novo.
@@ -510,26 +533,26 @@ model PreLancamento {
   itensJson              Json?
   // Frete/desconto do pedido/NF — mesmo conceito de `Invoice.valorFrete`/`valorDesconto`: somado
   // (ou subtraído) do total por fora dos itens, nunca como item de material/estoque.
-  valorFrete             Decimal?             @db.Decimal(14, 2)
-  valorDesconto          Decimal?             @db.Decimal(14, 2)
+  valorFrete             Decimal?            @db.Decimal(14, 2)
+  valorDesconto          Decimal?            @db.Decimal(14, 2)
   // Forma de pagamento/conta/status já definidos na revisão, antes de aprovar — mesmo conceito de
   // FinancialTransaction.bankAccountId/formaPagamento/status/dataPagamento. Ao aprovar, o
   // lançamento já sai "fechado" em vez de precisar editar de novo depois.
   bankAccountId          String?
   formaPagamento         PaymentMethod?
-  contaPaga              Boolean              @default(false)
-  dataPagamento          DateTime?            @db.Date
-  financialTransactionId String?              @unique
+  contaPaga              Boolean             @default(false)
+  dataPagamento          DateTime?           @db.Date
+  financialTransactionId String?             @unique
   createdById            String
-  createdAt              DateTime             @default(now())
-  updatedAt              DateTime             @updatedAt
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
 
-  work                 Work?                 @relation(fields: [workId], references: [id], onDelete: Cascade)
-  stage                PlanningStage?        @relation(fields: [stageId], references: [id])
-  categoria            FinancialCategory?    @relation(fields: [categoriaId], references: [id])
-  bankAccount          BankAccount?          @relation(fields: [bankAccountId], references: [id])
-  financialTransaction FinancialTransaction? @relation(fields: [financialTransactionId], references: [id])
-  createdBy            User                  @relation("PreLancamentoCreatedBy", fields: [createdById], references: [id])
+  work                 Work?                     @relation(fields: [workId], references: [id], onDelete: Cascade)
+  stage                PlanningStage?            @relation(fields: [stageId], references: [id])
+  categoria            FinancialCategory?        @relation(fields: [categoriaId], references: [id])
+  bankAccount          BankAccount?              @relation(fields: [bankAccountId], references: [id])
+  financialTransaction FinancialTransaction?     @relation(fields: [financialTransactionId], references: [id])
+  createdBy            User                      @relation("PreLancamentoCreatedBy", fields: [createdById], references: [id])
   attachments          PreLancamentoAttachment[]
 
   @@index([workId])

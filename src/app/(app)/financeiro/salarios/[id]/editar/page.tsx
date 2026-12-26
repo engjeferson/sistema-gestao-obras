@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getSalary, updateSalary } from "@/server/actions/salarios";
+import { listEmployees } from "@/server/actions/funcionarios";
 import { SalaryForm } from "@/components/financeiro/salarios/salary-form";
 
 export default async function EditarSalarioPage({ params }: { params: Promise<{ id: string }> }) {
@@ -19,6 +20,12 @@ export default async function EditarSalarioPage({ params }: { params: Promise<{ 
     notFound();
   }
 
+  const employees = await listEmployees({ ativo: true });
+  const options =
+    salary.funcionarioId && !employees.some((e) => e.id === salary.funcionarioId)
+      ? [...employees, { id: salary.funcionarioId, nome: salary.funcionario, cargo: null, ativo: false }]
+      : employees;
+
   const updateSalaryWithId = updateSalary.bind(null, salary.id);
 
   return (
@@ -30,6 +37,7 @@ export default async function EditarSalarioPage({ params }: { params: Promise<{ 
         action={updateSalaryWithId}
         defaultValues={{ ...salary, valor: Number(salary.valor) }}
         submitLabel="Salvar alterações"
+        employees={options}
       />
     </div>
   );

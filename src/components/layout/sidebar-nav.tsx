@@ -44,6 +44,7 @@ const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
       { href: "/financeiro", label: "Financeiro", icon: DollarSign, roles: ["ADMINISTRADOR", "ENGENHEIRO", "FINANCEIRO"] },
       { href: "/notas-fiscais", label: "Notas Fiscais", icon: FileText, roles: ["ADMINISTRADOR", "ENGENHEIRO", "FINANCEIRO"] },
       { href: "/financeiro/salarios", label: "Salários", icon: Banknote, roles: ["ADMINISTRADOR"] },
+      { href: "/financeiro/funcionarios", label: "Funcionários", icon: Contact, roles: ["ADMINISTRADOR"] },
     ],
   },
   {

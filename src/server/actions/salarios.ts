@@ -10,7 +10,7 @@ import type { PaymentMethod } from "@/generated/prisma/enums";
 
 function parseSalaryForm(formData: FormData) {
   return salaryFormSchema.safeParse({
-    funcionario: formData.get("funcionario"),
+    funcionarioId: formData.get("funcionarioId"),
     valor: formData.get("valor"),
     competencia: formData.get("competencia"),
     formaPagamento: formData.get("formaPagamento") ?? undefined,
@@ -27,6 +27,7 @@ function competenciaToDate(competencia: string): Date {
 export type SalaryFilters = {
   competencia?: string;
   status?: "PENDENTE" | "PAGO";
+  funcionarioId?: string;
 };
 
 export async function listSalaries(filters?: SalaryFilters) {
@@ -37,6 +38,7 @@ export async function listSalaries(filters?: SalaryFilters) {
     where: {
       competencia: filters?.competencia ? competenciaToDate(filters.competencia) : undefined,
       status: filters?.status,
+      funcionarioId: filters?.funcionarioId,
     },
     orderBy: [{ competencia: "desc" }, { funcionario: "asc" }],
   });
@@ -79,9 +81,15 @@ export async function createSalary(_prevState: string | undefined, formData: For
     }
     const data = parsed.data;
 
+    const employee = await prisma.employee.findUnique({ where: { id: data.funcionarioId }, select: { nome: true } });
+    if (!employee) {
+      return "Funcionário não encontrado.";
+    }
+
     await prisma.salary.create({
       data: {
-        funcionario: data.funcionario,
+        funcionario: employee.nome,
+        funcionarioId: data.funcionarioId,
         valor: data.valor,
         competencia: competenciaToDate(data.competencia),
         formaPagamento: data.formaPagamento as PaymentMethod | undefined,
@@ -114,10 +122,16 @@ export async function updateSalary(id: string, _prevState: string | undefined, f
       return "Salário não encontrado.";
     }
 
+    const employee = await prisma.employee.findUnique({ where: { id: data.funcionarioId }, select: { nome: true } });
+    if (!employee) {
+      return "Funcionário não encontrado.";
+    }
+
     await prisma.salary.update({
       where: { id },
       data: {
-        funcionario: data.funcionario,
+        funcionario: employee.nome,
+        funcionarioId: data.funcionarioId,
         valor: data.valor,
         competencia: competenciaToDate(data.competencia),
         formaPagamento: data.formaPagamento as PaymentMethod | undefined,
