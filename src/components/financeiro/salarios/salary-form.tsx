@@ -11,15 +11,18 @@ import { PAYMENT_METHOD_LABELS } from "@/lib/status-labels";
 import type { SalaryModel } from "@/generated/prisma/models";
 
 type SalaryFormDefaultValues = Partial<Omit<SalaryModel, "valor">> & { valor?: number };
+type EmployeeOption = { id: string; nome: string; cargo: string | null };
 
 export function SalaryForm({
   action,
   defaultValues,
   submitLabel,
+  employees,
 }: {
   action: (prevState: string | undefined, formData: FormData) => Promise<string | undefined>;
   defaultValues?: SalaryFormDefaultValues;
   submitLabel: string;
+  employees: EmployeeOption[];
 }) {
   const [errorMessage, formAction, isPending] = useActionState(action, undefined);
   const competenciaDefault = defaultValues?.competencia
@@ -29,8 +32,16 @@ export function SalaryForm({
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <Label htmlFor="funcionario">Funcionário</Label>
-        <Input id="funcionario" name="funcionario" defaultValue={defaultValues?.funcionario} required />
+        <Label htmlFor="funcionarioId">Funcionário</Label>
+        <NativeSelect id="funcionarioId" name="funcionarioId" defaultValue={defaultValues?.funcionarioId ?? ""} required>
+          <option value="">Selecione</option>
+          {employees.map((employee) => (
+            <option key={employee.id} value={employee.id}>
+              {employee.nome}
+              {employee.cargo ? ` — ${employee.cargo}` : ""}
+            </option>
+          ))}
+        </NativeSelect>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
