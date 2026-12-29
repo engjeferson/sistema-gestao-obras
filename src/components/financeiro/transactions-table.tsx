@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
+import { Fragment, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ChevronDown, ChevronRight, Layers } from "lucide-react";
@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TransactionRowActions } from "@/components/financeiro/transaction-row-actions";
@@ -45,6 +46,7 @@ type TransactionRow = {
   createdAt: Date;
   effectiveStatus: string;
   formaPagamento: string | null;
+  observacao: string | null;
   categoria: { nome: string };
   work: { nome: string } | null;
   invoice: { items: InvoiceItemRow[] } | null;
@@ -70,10 +72,13 @@ export function TransactionsTable({
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [prevTransactions, setPrevTransactions] = useState(transactions);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [materiaisDe, setMateriaisDe] = useState<TransactionRow | null>(null);
   const [confirmBatchOpen, setConfirmBatchOpen] = useState(false);
   const [formaPagamento, setFormaPagamento] = useState("");
+  const [dataPagamento, setDataPagamento] = useState(() => new Date().toISOString().slice(0, 10));
+  const [observacaoPagamento, setObservacaoPagamento] = useState("");
   const [isPending, startTransition] = useTransition();
 
   const eligibleIds = useMemo(
@@ -86,13 +91,14 @@ export function TransactionsTable({
     [transactions, selected],
   );
 
-  useEffect(() => {
+  if (transactions !== prevTransactions) {
+    setPrevTransactions(transactions);
     const currentIds = new Set(transactions.map((t) => t.id));
     setSelected((prev) => {
       const next = new Set(Array.from(prev).filter((id) => currentIds.has(id)));
       return next.size === prev.size ? prev : next;
     });
-  }, [transactions]);
+  }
 
   function toggleExpanded(id: string) {
     setExpanded((prev) => {
@@ -122,7 +128,12 @@ export function TransactionsTable({
     const ids = Array.from(selected);
     startTransition(async () => {
       try {
-        const error = await batchMarkAsPago(ids, (formaPagamento as PaymentMethod) || undefined);
+        const error = await batchMarkAsPago(
+          ids,
+          (formaPagamento as PaymentMethod) || undefined,
+          dataPagamento,
+          observacaoPagamento || undefined,
+        );
         if (error) {
           toast.error(error);
           return;
@@ -130,6 +141,8 @@ export function TransactionsTable({
         toast.success("Contas marcadas como pagas.");
         setSelected(new Set());
         setFormaPagamento("");
+        setDataPagamento(new Date().toISOString().slice(0, 10));
+        setObservacaoPagamento("");
         setConfirmBatchOpen(false);
         router.refresh();
       } catch {
@@ -277,6 +290,9 @@ export function TransactionsTable({
                         <Badge variant="outline">{PAYMENT_METHOD_LABELS[t.formaPagamento] ?? t.formaPagamento}</Badge>
                       ) : null}
                     </div>
+                    {t.observacao ? (
+                      <p className="mt-1.5 text-sm whitespace-pre-line text-muted-foreground">{t.observacao}</p>
+                    ) : null}
                   </TableCell>
                 </TableRow>
               ) : null}
@@ -322,7 +338,7 @@ export function TransactionsTable({
         open={confirmBatchOpen}
         onOpenChange={setConfirmBatchOpen}
         title="Confirmar pagamento em lote"
-        description={`Marcar ${selected.size} conta(s) como pagas, totalizando ${formatCurrencyBRL(totalSelecionado)}?`}
+        description={`Marcar ${selected.size} conta(s) como pagas em ${formatDateBR(dataPagamento)}, totalizando ${formatCurrencyBRL(totalSelecionado)}?`}
         confirmLabel="Confirmar pagamento"
         onConfirm={executeBatchPayment}
         isPending={isPending}
@@ -337,7 +353,14 @@ export function TransactionsTable({
               <p className="text-xs text-muted-foreground">Selecionado ({selected.size})</p>
               <p className="text-lg font-heading font-semibold text-primary">{formatCurrencyBRL(totalSelecionado)}</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                type="date"
+                className="w-auto"
+                title="Data do pagamento"
+                value={dataPagamento}
+                onChange={(e) => setDataPagamento(e.target.value)}
+              />
               <NativeSelect
                 className="w-auto"
                 value={formaPagamento}
@@ -350,6 +373,12 @@ export function TransactionsTable({
                   </option>
                 ))}
               </NativeSelect>
+              <Input
+                className="w-48"
+                placeholder="Observação (opcional)"
+                value={observacaoPagamento}
+                onChange={(e) => setObservacaoPagamento(e.target.value)}
+              />
               <Button disabled={isPending} onClick={() => setConfirmBatchOpen(true)}>
                 Confirmar pagamento
               </Button>

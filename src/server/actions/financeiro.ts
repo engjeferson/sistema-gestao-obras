@@ -227,6 +227,8 @@ export async function getTransactionsSummary(filters?: TransactionFilters) {
 export async function batchMarkAsPago(
   transactionIds: string[],
   formaPagamento?: PaymentMethod,
+  dataPagamento?: string,
+  observacaoPagamento?: string,
 ): Promise<string | undefined> {
   try {
     const session = await auth();
@@ -236,7 +238,7 @@ export async function batchMarkAsPago(
 
     const transactions = await prisma.financialTransaction.findMany({
       where: { id: { in: transactionIds } },
-      select: { workId: true },
+      select: { id: true, workId: true, observacao: true },
     });
 
     const workAccess = await getCurrentWorkAccess();
@@ -244,10 +246,22 @@ export async function batchMarkAsPago(
       if (t.workId) assertWorkAccess(workAccess, t.workId);
     }
 
-    await prisma.financialTransaction.updateMany({
-      where: { id: { in: transactionIds } },
-      data: { status: "PAGO", dataPagamento: new Date(), formaPagamento },
-    });
+    const dataPagamentoFinal = dataPagamento ? new Date(dataPagamento) : new Date();
+    const nota = observacaoPagamento?.trim();
+
+    await prisma.$transaction(
+      transactions.map((t) =>
+        prisma.financialTransaction.update({
+          where: { id: t.id },
+          data: {
+            status: "PAGO",
+            dataPagamento: dataPagamentoFinal,
+            formaPagamento,
+            observacao: nota ? (t.observacao ? `${t.observacao}\n${nota}` : nota) : t.observacao,
+          },
+        }),
+      ),
+    );
 
     revalidatePath("/financeiro");
     for (const workId of new Set(transactions.map((t) => t.workId).filter((id): id is string => !!id))) {
