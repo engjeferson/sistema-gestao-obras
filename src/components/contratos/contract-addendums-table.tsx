@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { deleteContractAddendum } from "@/server/actions/contratos";
+import { EditAddendumDialog } from "@/components/contratos/edit-addendum-dialog";
 import { formatCurrencyBRL, formatDateBR } from "@/lib/status-labels";
 
 type AddendumRow = {
@@ -123,7 +124,12 @@ export function ContractAddendumsTable({
                 )}
               </TableCell>
               <TableCell className="text-right">
-                {canEdit ? <DeleteButton addendumId={addendum.id} workId={workId} contractId={contractId} /> : null}
+                {canEdit ? (
+                  <div className="flex items-center justify-end">
+                    <EditAddendumDialog addendum={addendum} contractId={contractId} workId={workId} />
+                    <DeleteButton addendumId={addendum.id} workId={workId} contractId={contractId} />
+                  </div>
+                ) : null}
               </TableCell>
             </TableRow>
           ))}

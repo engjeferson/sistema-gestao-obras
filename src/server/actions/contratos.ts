@@ -484,6 +484,55 @@ export async function createContractAddendum(_prevState: string | undefined, for
   }
 }
 
+export async function updateContractAddendum(
+  addendumId: string,
+  _prevState: string | undefined,
+  formData: FormData,
+) {
+  try {
+    const session = await auth();
+    assertRole(session, ["ADMINISTRADOR", "ENGENHEIRO"]);
+    await assertModuleWrite("contratosSomenteLeitura");
+
+    const parsed = parseContractAddendumForm(formData);
+    if (!parsed.success) {
+      return parsed.error.issues[0]?.message ?? "Dados inválidos.";
+    }
+    const data = parsed.data;
+    assertWorkAccess(await getCurrentWorkAccess(), data.workId);
+
+    const existing = await prisma.contractAddendum.findUnique({
+      where: { id: addendumId },
+      select: { contractId: true },
+    });
+    if (!existing || existing.contractId !== data.contractId) {
+      return "Aditivo não encontrado.";
+    }
+    const contract = await prisma.contract.findUnique({ where: { id: data.contractId }, select: { workId: true } });
+    if (!contract || contract.workId !== data.workId) {
+      return "Contrato não encontrado.";
+    }
+
+    await prisma.contractAddendum.update({
+      where: { id: addendumId },
+      data: {
+        data: new Date(data.data),
+        descricao: data.descricao || null,
+        valor: data.valor,
+        observacoes: data.observacoes || null,
+        arquivoUrl: data.arquivoUrl || null,
+      },
+    });
+
+    revalidatePath(`/obras/${data.workId}/contratos`);
+    revalidatePath(`/obras/${data.workId}/contratos/${data.contractId}`);
+    return undefined;
+  } catch (err) {
+    if (err instanceof ForbiddenError) return err.message;
+    throw err;
+  }
+}
+
 export async function deleteContractAddendum(
   addendumId: string,
   workId: string,
