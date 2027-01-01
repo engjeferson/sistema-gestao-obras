@@ -76,6 +76,27 @@ const styles = StyleSheet.create({
 
   sectionSpacer: { marginTop: 16 },
 
+  totalsBox: {
+    marginTop: 8,
+    backgroundColor: "#f5f6f8",
+    borderRadius: 6,
+    padding: 10,
+    alignSelf: "flex-end",
+    minWidth: "45%",
+  },
+  totalsRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 2 },
+  totalsRowFinal: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingTop: 6,
+    marginTop: 4,
+    borderTop: "1 solid #e4e4e6",
+  },
+  totalsLabel: { fontSize: 9, color: "#555" },
+  totalsValue: { fontSize: 9, fontWeight: 700 },
+  totalsLabelFinal: { fontSize: 10, fontWeight: 700, color: NAVY },
+  totalsValueFinal: { fontSize: 10, fontWeight: 700, color: NAVY },
+
   footer: {
     position: "absolute",
     bottom: 20,
@@ -237,6 +258,25 @@ export function ContractReportPdfDocument({ contract, company, logoBase64, origi
                   <Text style={[styles.td, styles.colAditivoObservacoes]} />
                   <Text style={[styles.td, styles.colAditivoValor, { fontWeight: 700 }]}>
                     {formatCurrencyOrHidden(valorAditivos, canSeeValues)}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.totalsBox}>
+                <View style={styles.totalsRow}>
+                  <Text style={styles.totalsLabel}>Valor original do contrato</Text>
+                  <Text style={styles.totalsValue}>
+                    {valorBase !== null ? formatCurrencyOrHidden(valorBase, canSeeValues) : "—"}
+                  </Text>
+                </View>
+                <View style={styles.totalsRow}>
+                  <Text style={styles.totalsLabel}>Total de aditivos</Text>
+                  <Text style={styles.totalsValue}>{formatCurrencyOrHidden(valorAditivos, canSeeValues)}</Text>
+                </View>
+                <View style={styles.totalsRowFinal}>
+                  <Text style={styles.totalsLabelFinal}>Valor total do contrato</Text>
+                  <Text style={styles.totalsValueFinal}>
+                    {valorTotal !== null ? formatCurrencyOrHidden(valorTotal, canSeeValues) : "—"}
                   </Text>
                 </View>
               </View>

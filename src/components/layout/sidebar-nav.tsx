@@ -80,9 +80,9 @@ export function SidebarNav({
   })).filter((group) => group.items.length > 0);
 
   return (
-    <nav className="flex flex-col gap-4 p-3">
+    <nav className="flex flex-col gap-2.5 p-3">
       {groups.map((group, index) => (
-        <div key={group.label ?? `group-${index}`} className="flex flex-col gap-1">
+        <div key={group.label ?? `group-${index}`} className="flex flex-col gap-0.5">
           {group.label && !collapsed ? (
             <span className="px-3 pt-1 pb-0.5 text-[0.6875rem] font-semibold tracking-wide text-white/40 uppercase">
               {group.label}
@@ -98,7 +98,7 @@ export function SidebarNav({
                 onClick={onNavigate}
                 title={collapsed ? item.label : undefined}
                 className={cn(
-                  "group relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  "group relative flex items-center gap-3 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
                   collapsed && "justify-center px-2",
                   isActive
                     ? "bg-brand-teal/15 text-brand-teal"
