@@ -69,6 +69,12 @@ const styles = StyleSheet.create({
   colVencimento: { flex: 1 },
   colValor: { flex: 1, textAlign: "right" },
   colStatus: { flex: 1 },
+  colAditivoData: { flex: 1 },
+  colAditivoDescricao: { flex: 2 },
+  colAditivoObservacoes: { flex: 2.4 },
+  colAditivoValor: { flex: 1, textAlign: "right" },
+
+  sectionSpacer: { marginTop: 16 },
 
   footer: {
     position: "absolute",
@@ -114,6 +120,9 @@ export function ContractReportPdfDocument({ contract, company, logoBase64, origi
   const isDespesa = contract.direcao === "PAGAR";
 
   const measurements = [...contract.measurements].sort((a, b) => a.numero - b.numero);
+  const addendums = [...contract.addendums].sort(
+    (a, b) => new Date(a.data).getTime() - new Date(b.data).getTime(),
+  );
 
   return (
     <Document>
@@ -201,6 +210,38 @@ export function ContractReportPdfDocument({ contract, company, logoBase64, origi
               </View>
             ))}
           </View>
+
+          {addendums.length > 0 ? (
+            <>
+              <Text style={[styles.sectionTitle, styles.sectionSpacer]}>Aditivos</Text>
+              <View style={styles.table}>
+                <View style={styles.tableHeaderRow}>
+                  <Text style={[styles.th, styles.colAditivoData]}>Data</Text>
+                  <Text style={[styles.th, styles.colAditivoDescricao]}>Descrição</Text>
+                  <Text style={[styles.th, styles.colAditivoObservacoes]}>Observações</Text>
+                  <Text style={[styles.th, styles.colAditivoValor]}>Valor</Text>
+                </View>
+                {addendums.map((a) => (
+                  <View key={a.id} style={styles.tableRow} wrap={false}>
+                    <Text style={[styles.td, styles.colAditivoData]}>{formatDateBR(a.data)}</Text>
+                    <Text style={[styles.td, styles.colAditivoDescricao]}>{a.descricao || "—"}</Text>
+                    <Text style={[styles.td, styles.colAditivoObservacoes]}>{a.observacoes || "—"}</Text>
+                    <Text style={[styles.td, styles.colAditivoValor]}>
+                      {formatCurrencyOrHidden(Number(a.valor), canSeeValues)}
+                    </Text>
+                  </View>
+                ))}
+                <View style={[styles.tableRow, { backgroundColor: "#f5f6f8" }]}>
+                  <Text style={[styles.td, styles.colAditivoData, { fontWeight: 700 }]} />
+                  <Text style={[styles.td, styles.colAditivoDescricao, { fontWeight: 700 }]}>Total dos aditivos</Text>
+                  <Text style={[styles.td, styles.colAditivoObservacoes]} />
+                  <Text style={[styles.td, styles.colAditivoValor, { fontWeight: 700 }]}>
+                    {formatCurrencyOrHidden(valorAditivos, canSeeValues)}
+                  </Text>
+                </View>
+              </View>
+            </>
+          ) : null}
         </View>
 
         <Text style={styles.footer} fixed>
